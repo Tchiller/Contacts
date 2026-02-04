@@ -9,6 +9,7 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import android.widget.Toast
 import ezvcard.Ezvcard
 import ezvcard.VCard
+import ezvcard.parameter.TelephoneType
 import ezvcard.util.PartialDate
 import org.fossify.commons.extensions.getCachePhoto
 import org.fossify.commons.extensions.groupsDB
@@ -80,7 +81,9 @@ class VcfImporter(val activity: SimpleActivity) {
                             ""
                         }
 
-                        val preferred = getPreferredValue(it.types.lastOrNull()?.value) == 1
+                        val hasPrefParameter = runCatching { it.pref }.getOrNull() != null
+                        val hasPrefType = it.types.any { type -> type == TelephoneType.PREF }
+                        val preferred = hasPrefParameter || hasPrefType
                         phoneNumbers.add(
                             PhoneNumber(
                                 value = number,
@@ -404,16 +407,6 @@ class VcfImporter(val activity: SimpleActivity) {
         }
 
         return activity.getCachePhotoUri(file).toString()
-    }
-
-    private fun getPreferredValue(type: String?): Int {
-        if (type != null) {
-            if (type.startsWith("$PREF=".lowercase())) {
-                return type.split("=")[1].toInt()
-            }
-        }
-
-        return -1
     }
 
     private fun InputStream.stripBom(): InputStream {
