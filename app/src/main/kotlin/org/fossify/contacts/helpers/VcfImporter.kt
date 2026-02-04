@@ -31,6 +31,8 @@ import org.fossify.contacts.helpers.VcfImporter.ImportResult.IMPORT_OK
 import org.fossify.contacts.helpers.VcfImporter.ImportResult.IMPORT_PARTIAL
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.PushbackInputStream
 import java.net.URLDecoder
 import java.time.LocalDate
 import java.util.Locale
@@ -45,11 +47,13 @@ class VcfImporter(val activity: SimpleActivity) {
 
     fun importContacts(path: String, targetContactSource: String): ImportResult {
         try {
-            val inputStream = if (path.contains("/")) {
+            val rawInputStream = if (path.contains("/")) {
                 File(path).inputStream()
             } else {
                 activity.assets.open(path)
             }
+
+            val inputStream = rawInputStream.stripBom()
 
             val ezContacts = Ezvcard.parse(inputStream).all()
             for (ezContact in ezContacts) {
@@ -410,5 +414,23 @@ class VcfImporter(val activity: SimpleActivity) {
         }
 
         return -1
+    }
+
+    private fun InputStream.stripBom(): InputStream {
+        val pushback = PushbackInputStream(inputStream, 3)
+        val bom = ByteArray(3)
+        val bytesRead = pushback.read(bom, 0, 3)
+
+        if (bytesRead >= 3
+            && bom[0] == 0xEF.toByte()
+            && bom[1] == 0xBB.toByte()
+            && bom[2] == 0xBF.toByte()) {
+            return pushback
+        }
+
+        if (bytesRead > 0){
+            return pushback.unread(bom, 0, bytesRead)
+        }
+        return pushback
     }
 }
