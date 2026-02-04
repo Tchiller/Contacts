@@ -164,33 +164,25 @@ class VcfImporter(val activity: SimpleActivity) {
 
                     val events = ArrayList<Event>()
                     ezContact.anniversaries.forEach { anniversary ->
-                        val event = if (anniversary.date != null) {
-                            Event(
-                                formatDateToDayCode(LocalDate.from(anniversary.date)),
-                                CommonDataKinds.Event.TYPE_ANNIVERSARY
-                            )
+                        val dayCode = if (anniversary.date != null) {
+                            formatDateToDayCode(LocalDate.from(anniversary.date))
                         } else {
-                            Event(
-                                formatPartialDateToDayCode(anniversary.partialDate),
-                                CommonDataKinds.Event.TYPE_ANNIVERSARY
-                            )
+                            formatPartialDateToDayCode(anniversary.partialDate)
                         }
-                        events.add(event)
+                        if (dayCode != null) {
+                            events.add(Event(dayCode, CommonDataKinds.Event.TYPE_ANNIVERSARY))
+                        }
                     }
 
                     ezContact.birthdays.forEach { birthday ->
-                        val event = if (birthday.date != null) {
-                            Event(
-                                formatDateToDayCode(LocalDate.from(birthday.date)),
-                                CommonDataKinds.Event.TYPE_BIRTHDAY
-                            )
+                        val dayCode = if (birthday.date != null) {
+                            formatDateToDayCode(LocalDate.from(birthday.date))
                         } else {
-                            Event(
-                                formatPartialDateToDayCode(birthday.partialDate),
-                                CommonDataKinds.Event.TYPE_BIRTHDAY
-                            )
+                            formatPartialDateToDayCode(birthday.partialDate)
                         }
-                        events.add(event)
+                        if (dayCode != null) {
+                            events.add(Event(dayCode, CommonDataKinds.Event.TYPE_BIRTHDAY))
+                        }
                     }
 
                     val starred = 0
@@ -318,7 +310,10 @@ class VcfImporter(val activity: SimpleActivity) {
         )
     }
 
-    private fun formatPartialDateToDayCode(partialDate: PartialDate): String {
+    private fun formatPartialDateToDayCode(partialDate: PartialDate?): String? {
+        if (partialDate == null || partialDate.month == null || partialDate.date == null) {
+            return null
+        }
         return "--%02d-%02d".format(
             partialDate.month, partialDate.date
         )
