@@ -34,6 +34,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.PushbackInputStream
+import java.net.URL
 import java.net.URLDecoder
 import java.time.LocalDate
 import java.util.Locale
@@ -196,7 +197,8 @@ class VcfImporter(val activity: SimpleActivity) {
                     val jobPosition = ezContact.titles?.firstOrNull()?.value ?: ""
                     val organization = Organization(company, jobPosition)
                     val websites = ezContact.urls.map { it.value } as ArrayList<String>
-                    val photoData = ezContact.photos.firstOrNull()?.data
+                    val ezPhoto = ezContact.photos.firstOrNull()
+                    val photoData = ezPhoto?.data ?: downloadPhoto(ezPhoto?.url)
                     val photo = if (photoData != null) {
                         BitmapFactory.decodeByteArray(photoData, 0, photoData.size)
                     } else {
@@ -389,6 +391,17 @@ class VcfImporter(val activity: SimpleActivity) {
         WORK -> StructuredPostal.TYPE_WORK
         OTHER -> StructuredPostal.TYPE_OTHER
         else -> StructuredPostal.TYPE_CUSTOM
+    }
+
+    private fun downloadPhoto(url: String?): ByteArray? {
+         if (url.isNullOrEmpty()) {
+                return null
+            }
+         return try {
+                URL(url).openStream().use { it.readBytes() }
+            } catch (e: Exception) {
+                null
+            }
     }
 
     private fun savePhoto(byteArray: ByteArray?): String {
